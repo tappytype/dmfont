@@ -31,7 +31,7 @@ Install dependencies:
 pip install -r requirements.txt
 ```
 
-Note that using different version of required packages can effects the results, especially PyTorch. The implementations are tested on Python 3.6.
+Use Python 3.12 for these dependencies. Training and evaluation require a CUDA-capable GPU. The original experiments used Python 3.6 and PyTorch 1.1, so results may differ.
 
 ## Dataset preparation
 

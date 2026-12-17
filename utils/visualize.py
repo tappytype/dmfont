@@ -90,7 +90,7 @@ def save_tensor_to_image(tensor, filepath, scale=None):
     im = Image.fromarray(ndarr)
     if scale:
         size = tuple(map(lambda v: int(v*scale), im.size))
-        im = im.resize(size, resample=Image.BILINEAR)
+        im = im.resize(size, resample=Image.Resampling.BILINEAR)
     im.save(filepath)
 
 

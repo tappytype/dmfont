@@ -25,7 +25,7 @@ def has_bn(model):
 
 
 def load_checkpoint(path, gen, disc, aux_clf, g_optim, d_optim, ac_optim):
-    ckpt = torch.load(path)
+    ckpt = torch.load(path, weights_only=True)
     gen.load_state_dict(ckpt['generator'])
     g_optim.load_state_dict(ckpt['optimizer'])
 
@@ -87,7 +87,7 @@ class Trainer:
         par2 = dict(self.gen.named_parameters())
 
         for k in par1.keys():
-            par1[k].data.mul_(decay).add_(1 - decay, par2[k].data)
+            par1[k].data.mul_(decay).add_(par2[k].data, alpha=1 - decay)
 
     def sync_g_ema(self, style_ids, style_comp_ids, style_imgs, trg_ids, trg_comp_ids):
         """ update running stats for BN & update max singular value for SN """
