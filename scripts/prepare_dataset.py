@@ -6,7 +6,6 @@ MIT license
 import os
 import json
 from itertools import chain
-from functools import reduce
 from pathlib import Path
 from tqdm import tqdm
 
@@ -44,7 +43,7 @@ def dump_to_hdf5(dump_path, font_name, images, chars, compression=None):
         dset.create_dataset('images', (N, 128, 128), np.uint8, compression=compression,
                             data=np.stack(images))
         data = np.array(chars)
-        dset.create_dataset('chars', data.shape, np.int, compression=compression,
+        dset.create_dataset('chars', data.shape, int, compression=compression,
                             data=np.array(chars))
 
 
@@ -58,7 +57,7 @@ class FontProcessor(object):
         self.language = language
         self.targetcodes = get_code_points(self.language)
         if resize_method == 'bilinear':
-            self.resize_method = Image.BILINEAR
+            self.resize_method = Image.Resampling.BILINEAR
         else:
             raise ValueError('Invalid resize method: {}'.format(resize_method))
         self.sample_size = sample_size
@@ -73,15 +72,14 @@ class FontProcessor(object):
             raise ValueError(self.language)
 
     def is_renderable_char(self, font, ch):
-        ch = self.fix_char_order_if_thai(ch)
         try:
-            size = reduce(lambda x, y: x * y, font.getsize(ch))
+            width, height = self.get_charsize(ch, font)
         except OSError:
             self.logger.warning('{}, "{}" ({}) cannot be opened'.format(font, ch, self.ord(ch)))
             return False
-        if not size:
+        if not width or not height:
             self.logger.warning('{}, "{}" ({}) has size {}'.format(
-                font, ch, self.ord(ch), font.getsize(ch))
+                font, ch, self.ord(ch), (width, height))
             )
             return False
 
@@ -96,17 +94,14 @@ class FontProcessor(object):
 
     def get_charsize(self, char, font):
         char = self.fix_char_order_if_thai(char)
-        size_x, size_y = font.getsize(char)
-        offset_x, offset_y = font.getoffset(char)
-
-        return size_x-offset_x, size_y-offset_y
+        left, top, right, bottom = font.getbbox(char)
+        return right - left, bottom - top
 
     def render_center_no_offset(self, char, font, fontmaxsize, size=128, margin=0):
         char = self.fix_char_order_if_thai(char)
-        size_x, size_y = font.getsize(char)
-        offset_x, offset_y = font.getoffset(char)
-        roi_w = size_x-offset_x
-        roi_h = size_y-offset_y
+        offset_x, offset_y, right, bottom = font.getbbox(char)
+        roi_w = right - offset_x
+        roi_h = bottom - offset_y
         img = Image.new('L', (roi_w, roi_h), 255)
         draw = ImageDraw.Draw(img)
         draw.text((-offset_x, -offset_y), char, font=font)

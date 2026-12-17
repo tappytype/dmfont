@@ -436,7 +436,7 @@ def eval_ckpt():
     )
     gen.cuda()
 
-    ckpt = torch.load(args.resume)
+    ckpt = torch.load(args.resume, weights_only=True)
     logger.info("Use EMA generator as default")
     gen.load_state_dict(ckpt['generator_ema'])
 
